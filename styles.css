@@ -108,14 +108,6 @@ body {
   transform: rotate(180deg);
 }
 
-.hint {
-  font-size: 11px;
-  letter-spacing: 0.04em;
-  color: var(--text-muted);
-  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.65);
-  white-space: nowrap;
-}
-
 #coord-toast {
   position: fixed;
   top: 16px;
@@ -173,10 +165,6 @@ body {
 @media (max-width: 600px) {
   .ui-bar {
     bottom: 14px;
-  }
-
-  .hint {
-    font-size: 10px;
   }
 
   .lil-gui.root {

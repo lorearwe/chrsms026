@@ -863,10 +863,9 @@ let isPointerDown = false;
 let isDragging = false;
 let pointerDownPos = { x: 0, y: 0 };
 let lastPointerTime = 0;
+let lastTouchDragTime = 0;
 
 const flipBtn = document.getElementById('flip-btn');
-const motionBtn = document.getElementById('motion-btn');
-const uiHint = document.getElementById('ui-hint');
 const coordToast = document.getElementById('coord-toast');
 
 function toggleFlip() {
@@ -906,6 +905,7 @@ window.addEventListener('pointermove', (e) => {
     const dx = e.clientX - pointerDownPos.x;
     const dy = e.clientY - pointerDownPos.y;
     if (Math.hypot(dx, dy) > 4) isDragging = true;
+    lastTouchDragTime = performance.now();
     setTiltFromClient(e.clientX, e.clientY, 1.25);
   }
 });
@@ -925,8 +925,14 @@ window.addEventListener('pointerleave', () => {
   }
 });
 
-// Gyroscope / DeviceOrientation tilt for phones (Android auto-enable, iOS 13+ button)
+// Gyroscope / DeviceOrientation tilt by default with automatic fallback
+const GYRO_FALLBACK_MS = 800;
+const TOUCH_OVERRIDE_COOLDOWN_MS = 800;
 let gyroActive = false;
+let gyroFallbackTimer = null;
+let gyroListening = false;
+let gyroPermissionResolved = false;
+let gyroPermissionInFlight = false;
 let baseBeta = null;
 let lastGyroTime = 0;
 
@@ -937,20 +943,42 @@ function getScreenAngle() {
   return typeof window.orientation === 'number' ? window.orientation : 0;
 }
 
+function stopGyroscopeFallback() {
+  if (gyroFallbackTimer !== null) {
+    clearTimeout(gyroFallbackTimer);
+    gyroFallbackTimer = null;
+  }
+  if (gyroListening && !gyroActive) {
+    window.removeEventListener('deviceorientation', handleDeviceOrientation);
+    gyroListening = false;
+  }
+}
+
 function handleDeviceOrientation(e) {
-  if (e.beta == null || e.gamma == null) return;
-  lastGyroTime = performance.now();
+  if (
+    e.beta == null ||
+    e.gamma == null ||
+    !Number.isFinite(e.beta) ||
+    !Number.isFinite(e.gamma)
+  ) {
+    return;
+  }
+
+  const now = performance.now();
+  lastGyroTime = now;
 
   if (!gyroActive) {
     gyroActive = true;
-    if (motionBtn) motionBtn.hidden = true;
-    if (uiHint) {
-      uiHint.textContent = 'Tilt phone or drag · Double-tap to flip';
+    if (gyroFallbackTimer !== null) {
+      clearTimeout(gyroFallbackTimer);
+      gyroFallbackTimer = null;
     }
   }
 
-  // Let active touch drag override gyroscope while finger is down
-  if (isPointerDown) return;
+  // Let touch-drag cleanly override the gyroscope while dragging and briefly after release
+  if (isPointerDown || now - lastTouchDragTime < TOUCH_OVERRIDE_COOLDOWN_MS) {
+    return;
+  }
 
   // Normalize pitch/roll for portrait vs landscape screen orientations
   const angle = ((getScreenAngle() % 360) + 360) % 360;
@@ -987,34 +1015,47 @@ window.addEventListener('orientationchange', () => {
 });
 
 function startGyroscope() {
+  if (gyroListening) return;
+  gyroListening = true;
   window.addEventListener('deviceorientation', handleDeviceOrientation, { passive: true });
+  gyroFallbackTimer = setTimeout(() => {
+    if (!gyroActive) {
+      stopGyroscopeFallback();
+    }
+  }, GYRO_FALLBACK_MS);
+}
+
+async function tryRequestGyroPermission() {
+  if (gyroPermissionResolved || gyroPermissionInFlight || gyroActive) return;
+  gyroPermissionInFlight = true;
+  try {
+    const res = await DeviceOrientationEvent.requestPermission();
+    gyroPermissionResolved = true;
+    if (res === 'granted') {
+      startGyroscope();
+    } else {
+      stopGyroscopeFallback();
+    }
+  } catch {
+    // Permission denied or requires a user gesture; stay on touch-drag / mouse-move silently
+  } finally {
+    gyroPermissionInFlight = false;
+  }
 }
 
 const isTouchDevice = window.matchMedia('(pointer: coarse) and (hover: none)').matches;
-if (motionBtn) motionBtn.hidden = true;
 
-if (typeof DeviceOrientationEvent !== 'undefined') {
+if (isTouchDevice && typeof DeviceOrientationEvent !== 'undefined') {
   if (typeof DeviceOrientationEvent.requestPermission === 'function') {
-    // iOS 13+ Safari requires an explicit tap on a touch device to request motion permission
-    if (isTouchDevice && motionBtn) {
-      motionBtn.hidden = false;
-      motionBtn.addEventListener('click', async () => {
-        try {
-          const res = await DeviceOrientationEvent.requestPermission();
-          if (res === 'granted') {
-            startGyroscope();
-            motionBtn.hidden = true;
-          } else {
-            motionBtn.querySelector('span').textContent = 'Tilt Blocked';
-            setTimeout(() => {
-              motionBtn.hidden = true;
-            }, 1800);
-          }
-        } catch {
-          motionBtn.hidden = true;
-        }
-      });
-    }
+    // iOS 13+ Safari: attempt once silently, and if needed retry on first user gesture
+    tryRequestGyroPermission();
+    const requestOnGesture = () => {
+      if (!gyroPermissionResolved && !gyroActive) {
+        tryRequestGyroPermission();
+      }
+    };
+    window.addEventListener('touchend', requestOnGesture, { passive: true, once: true });
+    window.addEventListener('click', requestOnGesture, { passive: true, once: true });
   } else {
     // Android Chrome / Firefox and other browsers without explicit permission gate
     startGyroscope();
