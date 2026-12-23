@@ -1,0 +1,187 @@
+:root {
+  color-scheme: dark;
+  --glass-bg: rgba(14, 24, 42, 0.56);
+  --glass-border: rgba(176, 205, 240, 0.22);
+  --glass-hover: rgba(24, 40, 68, 0.72);
+  --text-main: rgba(235, 242, 252, 0.92);
+  --text-muted: rgba(190, 210, 236, 0.6);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  background: radial-gradient(circle at 50% 42%, #132946 0%, #071224 62%, #030812 100%);
+  color: var(--text-main);
+}
+
+#card-canvas {
+  display: block;
+  width: 100vw;
+  height: 100vh;
+  touch-action: none;
+  cursor: grab;
+}
+
+#card-canvas:active {
+  cursor: grabbing;
+}
+
+#card-canvas.pick-mode {
+  cursor: crosshair;
+}
+
+.ui-bar {
+  position: fixed;
+  left: 50%;
+  bottom: 22px;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+  z-index: 20;
+}
+
+.ui-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.pill-btn {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 18px;
+  border-radius: 999px;
+  border: 1px solid var(--glass-border);
+  background: var(--glass-bg);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: var(--text-main);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow:
+    0 8px 24px rgba(0, 0, 0, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  transition: background 180ms ease, border-color 180ms ease, transform 140ms ease;
+}
+
+.pill-btn[hidden] {
+  display: none;
+}
+
+.pill-btn:hover {
+  background: var(--glass-hover);
+  border-color: rgba(200, 224, 255, 0.38);
+  transform: translateY(-1px);
+}
+
+.pill-btn:active {
+  transform: translateY(0) scale(0.98);
+}
+
+#flip-btn .flip-icon {
+  opacity: 0.85;
+  transition: transform 350ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+#flip-btn.is-flipped .flip-icon {
+  transform: rotate(180deg);
+}
+
+.hint {
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.65);
+  white-space: nowrap;
+}
+
+#coord-toast {
+  position: fixed;
+  top: 16px;
+  left: 16px;
+  z-index: 30;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid rgba(165, 200, 240, 0.25);
+  background: rgba(8, 16, 30, 0.82);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: #dbeafe;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+  pointer-events: none;
+  max-width: min(360px, calc(100vw - 32px));
+}
+
+/* Refine lil-gui to match the winter-night card aesthetic */
+.lil-gui.root {
+  --background-color: rgba(9, 17, 31, 0.78);
+  --text-color: #dce7f7;
+  --title-background-color: rgba(15, 27, 48, 0.9);
+  --title-text-color: #eef4fc;
+  --widget-color: rgba(34, 54, 84, 0.78);
+  --hover-color: rgba(46, 72, 110, 0.9);
+  --focus-color: rgba(58, 90, 138, 0.95);
+  --number-color: #8fd3ff;
+  --string-color: #b7e4c7;
+  --font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-size: 11px;
+  --width: 280px;
+  --name-width: 44%;
+  --slider-input-width: 62px;
+  --widget-padding: 0 4px;
+  --border-radius: 8px;
+  top: 14px;
+  right: 14px;
+  border: 1px solid rgba(165, 198, 238, 0.2);
+  border-radius: 8px;
+  overflow: hidden;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.4);
+}
+
+.lil-gui.root .controller.number .widget input {
+  width: 62px;
+  flex: 0 0 62px;
+  padding-right: 6px;
+}
+
+@media (max-width: 600px) {
+  .ui-bar {
+    bottom: 14px;
+  }
+
+  .hint {
+    font-size: 10px;
+  }
+
+  .lil-gui.root {
+    --width: 240px;
+    top: 10px;
+    right: 10px;
+  }
+}
